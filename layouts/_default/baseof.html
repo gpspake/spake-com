@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>{{ .Title }}</title>
-  {{ $css := resources.Get "css/main.css" | resources.TailwindCSS | resources.Minify | resources.Fingerprint }}
+  {{ $css := resources.Get "css/main.css" | css.TailwindCSS | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 </head>
 <script>
