@@ -1,9 +1,17 @@
 name: Deploy Hugo site to GitHub Pages
 
+# main -> https://spake.com/
+# dev  -> https://spake.com/preview/
 on:
   push:
     branches:
       - main
+      - dev
+
+# Both branches push to gh-pages; don't let two deploys race.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -29,13 +37,47 @@ jobs:
       - name: Install Tailwind CSS CLI
         run: npm install -D tailwindcss@latest
 
-      - name: Build site
+      # ---------- production (main) ----------
+
+      - name: Build site (production)
+        if: github.ref == 'refs/heads/main'
         run: hugo --minify
 
-      - name: Deploy to GitHub Pages
+      - name: Checkout current gh-pages (to keep the preview)
+        if: github.ref == 'refs/heads/main'
+        uses: actions/checkout@v3
+        with:
+          ref: gh-pages
+          path: gh-pages-current
+
+      - name: Carry the preview over into the production build
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if [ -d gh-pages-current/preview ]; then
+            cp -R gh-pages-current/preview public/preview
+          fi
+
+      - name: Deploy to spake.com
+        if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./public
           publish_branch: gh-pages
           cname: spake.com
+
+      # ---------- preview (dev) ----------
+
+      - name: Build site (preview)
+        if: github.ref == 'refs/heads/dev'
+        run: hugo --minify --environment preview --baseURL https://spake.com/preview/
+
+      - name: Deploy to spake.com/preview/
+        if: github.ref == 'refs/heads/dev'
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          publish_branch: gh-pages
+          destination_dir: preview
+          keep_files: true

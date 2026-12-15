@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>{{ .Title }}</title>
+  {{ if eq hugo.Environment "preview" }}<meta name="robots" content="noindex, nofollow">{{ end }}
   {{ $css := resources.Get "css/main.css" | css.TailwindCSS | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 </head>
